@@ -2,7 +2,9 @@
 
 Jeu Markovien a somme nulle (poursuite-evasion, coups simultanes, transitions
 stochastiques) implemente comme jeu Python OpenSpiel, plus un solveur minimax
-exact pour valider le modele.
+exact pour valider le modele, et un outil d'analyse qui prouve que le jeu est
+reellement competitif (certains etats n'admettent pas de politique optimale
+deterministe).
 
 ## 1. Preparer WSL
 
@@ -28,42 +30,86 @@ Verification :
 python -c "import pyspiel; print(len(pyspiel.registered_names()), 'jeux charges')"
 ```
 
-## 2. Lancer
-
-Copiez les trois fichiers `.py` dans le dossier du venv, puis :
+### Si le wheel n'existe pas pour votre version
 
 ```bash
-python solve_minimax.py    # iteration de valeur minimax -> equilibrium.pkl
-python run_demo.py         # verifications API + trajectoire + evaluation
+sudo apt install -y cmake clang git
+git clone https://github.com/google-deepmind/open_spiel.git
+cd open_spiel
+./install.sh
+pip install -r requirements.txt
+./open_spiel/scripts/build_and_run_tests.sh      # long
+export PYTHONPATH=$PYTHONPATH:$PWD:$PWD/build/python
 ```
 
-`solve_minimax.py` resout 625 etats x un LP 5x5 par iteration : comptez
-quelques minutes selon la machine. Reduisez `NUM_ROWS`/`NUM_COLS` dans
-`pursuit_game.py` pour iterer plus vite pendant le developpement.
+## 2. Les fichiers, ce qu'ils font et quand ils s'executent
 
-## 3. Ce que fait chaque fichier
+| Fichier | Role | S'execute comment |
+| --- | --- | --- |
+| `pursuit_game.py` | Definit le competitive MDP lui-meme : la grille, les actions, les regles de deplacement et de capture, et l'enregistrement du jeu aupres d'OpenSpiel (`GameType`, `GameInfo`, `State`, `Observer`). | **Jamais directement.** C'est un module importe par les trois autres fichiers. Son dernier appel, `pyspiel.register_game(...)`, s'execute comme effet de bord des que le module est importe — c'est ce qui rend `"python_pursuit_evasion"` chargeable par `pyspiel.load_game(...)`. |
+| `solve_minimax.py` | Calcule l'equilibre de Nash du jeu par iteration de valeur minimax (Shapley/Littman) : a chaque etat, resout un jeu matriciel 5x5 par programme lineaire. Sauvegarde le resultat. | `python solve_minimax.py` — a lancer en premier. Produit `equilibrium.pkl` (quelques minutes en grille 5x5 ; `Ctrl+C` et reduisez `NUM_ROWS`/`NUM_COLS` dans `pursuit_game.py` pour iterer plus vite). |
+| `run_demo.py` | Verifie que le jeu respecte l'API OpenSpiel (noeud simultane, noeud de hasard, sommes de probabilites, tenseur d'observation), joue une trajectoire commentee avec l'equilibre, puis compare 4 appariements de politiques (equilibre vs aleatoire) pour verifier la garantie minimax. | `python run_demo.py` — a lancer apres `solve_minimax.py` (sinon s'arrete proprement en signalant `equilibrium.pkl absent`, apres avoir quand meme fait les controles d'API). |
+| `analyze_mixing.py` | Mesure, etat par etat, le support et l'entropie des politiques d'equilibre, avec repartition selon la distance entre les deux joueurs. Sert a demontrer que le jeu est reellement competitif : un vrai MDP admettrait toujours une politique optimale deterministe, ce qui n'est pas le cas ici dans certains etats. | `python analyze_mixing.py` — a lancer apres `solve_minimax.py` (lit `equilibrium.pkl`). |
 
-| Fichier | Role |
-| --- | --- |
-| `pursuit_game.py` | Le competitive MDP : `GameType`, `GameInfo`, `State`, `Observer`, puis `pyspiel.register_game`. |
-| `solve_minimax.py` | Iteration de valeur minimax (Shapley/Littman) : a chaque etat, un jeu matriciel somme nulle resolu par LP. |
-| `run_demo.py` | Controles de conformite API, trajectoire commentee, comparaison equilibre / aleatoire. |
+## 3. Ordre d'execution recommande
 
-## 4. Les points qui comptent dans l'API OpenSpiel
+```bash
+python run_demo.py        # controles d'API seuls (rapide, equilibrium.pkl pas encore requis)
+python solve_minimax.py   # calcule l'equilibre -> equilibrium.pkl (quelques minutes en 5x5)
+python run_demo.py        # trajectoire commentee + evaluation complete
+python analyze_mixing.py  # preuve du caractere competitif (melange des politiques)
+```
 
-- `Dynamics.SIMULTANEOUS` + `_apply_actions(actions)` : c'est ce qui en fait un
-  jeu de Markov et non un MDP sequentiel. `current_player()` renvoie
-  `PlayerId.SIMULTANEOUS`.
-- `ChanceMode.EXPLICIT_STOCHASTIC` : apres les actions jointes, l'etat passe en
-  noeud de hasard (`PlayerId.CHANCE`), `chance_outcomes()` enumere les issues
-  avec leurs probabilites, `_apply_action(outcome)` les resout. C'est le
-  patron propre pour une transition stochastique.
-- `Utility.ZERO_SUM` + `utility_sum=0.0` : OpenSpiel verifie la coherence ;
-  tout ecart fera echouer les tests du framework.
-- `RewardModel.REWARDS` impose d'implementer **a la fois** `rewards()`
-  (derniere transition) et `returns()` (cumul).
-- `min_utility` / `max_utility` / `max_game_length` doivent reellement borner
-  le jeu, sinon certains algorithmes d'OpenSpiel divergent.
+## 4. Ce que fait chaque fichier, en detail
+
+### `pursuit_game.py`
+- Domaine : poursuivant (joueur 0, maximise) vs evadé (joueur 1, minimise) sur
+  une grille 5x5, depart aux coins opposes.
+- `Dynamics.SIMULTANEOUS` + `_apply_actions(actions)` : coups simultanes, pas
+  de tour par tour — c'est ce qui en fait un jeu de Markov et non un MDP
+  sequentiel. `current_player()` renvoie `PlayerId.SIMULTANEOUS`.
+- `ChanceMode.EXPLICIT_STOCHASTIC` : apres les actions jointes, l'etat passe
+  en noeud de hasard (`PlayerId.CHANCE`). `chance_outcomes()` enumere les 4
+  issues possibles (qui glisse, qui ne glisse pas) avec leurs probabilites ;
+  `_apply_action(outcome)` les resout.
+- `Utility.ZERO_SUM` + `utility_sum=0.0` : recompense strictement opposee
+  entre les deux joueurs, verifie par OpenSpiel.
+- `RewardModel.REWARDS` : implemente `rewards()` (derniere transition) et
+  `returns()` (cumul).
+
+### `solve_minimax.py`
+- `solve_matrix_game(payoff)` : resout un jeu matriciel a somme nulle via le
+  solveur LP d'OpenSpiel (`lp_solver.solve_zero_sum_matrix_game`), avec repli
+  scipy (`linprog`) si l'import echoue.
+- `build_transition_model()` : precalcule, pour chaque (etat, action jointe),
+  la liste des transitions possibles avec leurs probabilites et recompenses.
+- `value_iteration()` : boucle `V(s) = val( Q(s, ., .) )` jusqu'a convergence
+  (tolerance `1e-9`), puis extrait les politiques mixtes a l'equilibre pour
+  chaque etat.
+- Resultat ecrit dans `equilibrium.pkl` : `values`, `policy0`, `policy1`,
+  `gamma`.
+
+### `run_demo.py`
+- `sanity_check()` : charge le jeu par son nom, verifie les proprietes de
+  `GameInfo`, teste un noeud simultane puis un noeud de hasard, verifie le
+  tenseur d'observation.
+- `play_episode(...)` : joue une partie en echantillonnant dans les
+  politiques mixtes (ou uniforme si aucune politique fournie), avec affichage
+  optionnel de la grille a chaque tour.
+- `evaluate(...)` : moyenne le gain et le taux de capture sur 2000 episodes,
+  pour 4 appariements (equilibre/equilibre, equilibre/aleatoire,
+  aleatoire/equilibre, aleatoire/aleatoire) — confirme que l'equilibre ne
+  fait jamais moins bien que l'aleatoire, quel que soit l'adversaire.
+
+### `analyze_mixing.py`
+- `entropy(probs)` : entropie de Shannon (en bits) d'une politique mixte.
+- `summarize(policy, label)` : proportion d'etats a politique mixte, taille
+  moyenne/maximale du support, entropie moyenne.
+- `mixing_by_distance(...)` : ventile l'entropie selon la distance de
+  Chebyshev entre poursuivant et evadé — le melange doit se concentrer la ou
+  la confrontation est proche.
+- `show_top(...)` : affiche les etats les plus "melanges", avec la
+  repartition de probabilite exacte entre actions.
 
 ## 5. Suites possibles
 
@@ -74,4 +120,8 @@ quelques minutes selon la machine. Reduisez `NUM_ROWS`/`NUM_COLS` dans
   `...nfsp`, `...psro_v2` (tous acceptent un jeu enregistre par son nom).
 - Rendre le jeu a information imperfecte (champ de vision limite) : basculer
   `information` sur `IMPERFECT_INFORMATION` et implementer
-  `information_state_string` / `information_state_tensor`.
+  `information_state_string` / `information_state_tensor`. C'est le levier le
+  plus efficace pour forcer un melange obligatoire sur une large partie de
+  l'espace d'etats (actuellement seule une minorite d'etats a distance 1 en
+  ont besoin, le bruit de transition explicite absorbant une partie de
+  l'incertitude).
