@@ -1,4 +1,4 @@
-# Competitive MDP avec OpenSpiel
+# Competitive MDP avec OpenSpiel — mise en route WSL
 
 Jeu Markovien a somme nulle (poursuite-evasion, coups simultanes, transitions
 stochastiques) implemente comme jeu Python OpenSpiel, plus un solveur minimax
@@ -12,16 +12,28 @@ OpenSpiel publie des wheels Linux pour **Python 3.9 a 3.12**. Si votre WSL est
 en Python 3.13, creez un venv sur 3.12, sinon l'installation tentera une
 compilation complete (30+ min).
 
-```bash
-# dans WSL
-sudo apt update
-sudo apt install -y python3.12 python3.12-venv python3.12-dev build-essential
+Placez-vous **dans le dossier qui contient deja ces fichiers**
+(`pursuit_game.py`, `requirements.txt`, etc. — pas besoin de `mkdir`, aucun
+chemin fixe n'est impose, ce peut etre n'importe quel dossier) :
 
-mkdir -p ~/projects/competitive_mdp && cd ~/projects/competitive_mdp
+```bash
+# dans WSL, depuis le dossier du projet
+sudo apt update
+sudo apt install -y python3.12 python3.12-venv python3.12-dev python3.12-tk build-essential
+
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-pip install open_spiel numpy scipy absl-py
+pip install -r requirements.txt
+```
+
+`requirements.txt` liste les quatre dependances (`open_spiel`, `numpy`,
+`scipy`, `absl-py`). Pour remettre l'environnement a niveau plus tard (par
+exemple si ce fichier change), il suffit de relancer la derniere ligne,
+`.venv` active :
+
+```bash
+pip install -r requirements.txt --upgrade
 ```
 
 Verification :
@@ -50,6 +62,7 @@ export PYTHONPATH=$PYTHONPATH:$PWD:$PWD/build/python
 | `solve_minimax.py` | Calcule l'equilibre de Nash du jeu par iteration de valeur minimax (Shapley/Littman) : a chaque etat, resout un jeu matriciel 5x5 par programme lineaire. Sauvegarde le resultat. | `python solve_minimax.py` — a lancer en premier. Produit `equilibrium.pkl` (quelques minutes en grille 5x5 ; `Ctrl+C` et reduisez `NUM_ROWS`/`NUM_COLS` dans `pursuit_game.py` pour iterer plus vite). |
 | `run_demo.py` | Verifie que le jeu respecte l'API OpenSpiel (noeud simultane, noeud de hasard, sommes de probabilites, tenseur d'observation), joue une trajectoire commentee avec l'equilibre, puis compare 4 appariements de politiques (equilibre vs aleatoire) pour verifier la garantie minimax. | `python run_demo.py` — a lancer apres `solve_minimax.py` (sinon s'arrete proprement en signalant `equilibrium.pkl absent`, apres avoir quand meme fait les controles d'API). |
 | `analyze_mixing.py` | Mesure, etat par etat, le support et l'entropie des politiques d'equilibre, avec repartition selon la distance entre les deux joueurs. Sert a demontrer que le jeu est reellement competitif : un vrai MDP admettrait toujours une politique optimale deterministe, ce qui n'est pas le cas ici dans certains etats. | `python analyze_mixing.py` — a lancer apres `solve_minimax.py` (lit `equilibrium.pkl`). |
+| `gui_app.py` | Interface tkinter : affiche la grille, joue des parties, et montre en direct la politique mixte (barres de probabilite par action) et la valeur `V(s)` de l'etat courant. Fonctionne meme sans `equilibrium.pkl` (bascule en mode aleatoire, badge orange). | `python gui_app.py`. Necessite un affichage graphique (X server sous WSL, voir §5 ci-dessous). |
 
 ## 3. Ordre d'execution recommande
 
@@ -111,7 +124,36 @@ python analyze_mixing.py  # preuve du caractere competitif (melange des politiqu
 - `show_top(...)` : affiche les etats les plus "melanges", avec la
   repartition de probabilite exacte entre actions.
 
-## 5. Suites possibles
+## 5. `gui_app.py` — interface tkinter
+
+Affiche la grille, deux modes d'observation (equilibre vs equilibre) et deux
+modes de controle manuel au clavier :
+
+| Mode | Controles |
+| --- | --- |
+| Equilibre vs Equilibre | Boutons "Pas" / "Auto" |
+| Vous = Poursuivant | Fleches du clavier ; l'evadé joue l'equilibre |
+| Vous = Evadé | Fleches du clavier ; le poursuivant joue l'equilibre |
+| Vous vs Vous | Fleches = Poursuivant, `Z Q S D` = Evadé (AZERTY) |
+
+Le panneau de droite affiche, pour l'etat courant, la politique mixte des
+deux joueurs (une barre par action) et la valeur `V(s)` issue de
+`equilibrium.pkl` — c'est la meme donnee que celle analysee par
+`analyze_mixing.py`, mais lisible en direct pendant une partie.
+
+**Tkinter necessite un affichage graphique.** `python3 -m tkinter` doit
+ouvrir une petite fenetre de test ; sinon :
+
+```bash
+sudo apt install -y python3.12-tk
+```
+
+Sous WSL2 recent (Windows 11), WSLg fournit l'affichage par defaut, aucune
+configuration supplementaire n'est necessaire. Sous WSL1 ou une version plus
+ancienne, il faut un serveur X cote Windows (VcXsrv, par exemple) et
+`export DISPLAY=:0` avant de lancer `python gui_app.py`.
+
+## 6. Suites possibles
 
 - Remplacer la planification exacte par du **minimax-Q en ligne** (Littman 94) :
   meme LP, mais Q appris par echantillonnage au lieu du modele.

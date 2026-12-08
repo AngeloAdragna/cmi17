@@ -1,0 +1,6 @@
+# Dependances du projet competitive MDP / OpenSpiel
+# Installation : pip install -r requirements.txt
+open_spiel
+numpy
+scipy
+absl-py
