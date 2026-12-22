@@ -1,7 +1,7 @@
 """Fait jouer le bot OpenSpiel contre les autres et mesure ses victoires.
 
-    .venv/bin/python comparer.py                 # 300 combats par adversaire
-    .venv/bin/python comparer.py --combats 50    # plus rapide, moins precis
+    .venv/bin/python comparer.py                 # 100 combats par adversaire
+    .venv/bin/python comparer.py --combats 20    # plus rapide, moins precis
 """
 
 import argparse
@@ -21,7 +21,7 @@ def intervalle(gagnes, total):
 
 
 async def _duel(a, b, combats):
-    joueurs = [creer(BOTS[x][1], BOTS[x][0], max_concurrent_battles=10) for x in (a, b)]
+    joueurs = [creer(BOTS[x][1], BOTS[x][0], max_concurrent_battles=4) for x in (a, b)]
     await joueurs[0].battle_against(joueurs[1], n_battles=combats)
     return (joueurs[0].n_won_battles, joueurs[0].n_finished_battles,
             sum(getattr(j, "erreurs", 0) for j in joueurs))
@@ -33,7 +33,7 @@ def duel(a, b, combats):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--combats", type=int, default=300)
+    parser.add_argument("--combats", type=int, default=100)
     parser.add_argument("--bot", choices=BOTS, default="openspiel")
     args = parser.parse_args()
     if args.combats < 1:
@@ -42,7 +42,7 @@ if __name__ == "__main__":
     showdown = lancer_serveur()
     try:
         adversaires = [b for b in BOTS if b != args.bot]
-        print(f"{args.combats} combats Random Battle contre chaque adversaire...\n")
+        print(f"{args.combats} combats Champions Random Battle contre chaque adversaire...\n")
         print(f"{BOTS[args.bot][0]} contre   victoires   intervalle a 95 %")
         with ProcessPoolExecutor(4) as pool:
             taches = {b: pool.submit(duel, args.bot, b, args.combats) for b in adversaires}

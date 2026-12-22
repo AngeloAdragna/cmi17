@@ -14,67 +14,101 @@ for (const f of ['js/lib/ps-polyfill.js', 'config/config.js', 'js/lib/jquery-1.1
   'js/lib/html-sanitizer-minified.js', 'js/battle-sound.js', 'js/battledata.js',
   'data/pokedex-mini.js', 'data/pokedex-mini-bw.js', 'data/graphics.js', 'data/pokedex.js',
   'data/moves.js', 'data/abilities.js', 'data/items.js', 'data/teambuilder-tables.js',
-  'js/battle-tooltips.js', 'js/battle.js'])
+  'js/battle-tooltips.js', 'js/battle.js', 'data/text/fr.js'])
   document.write(`<script src="${PS}${f}"><\/script>`);
 </script>
 <style>
-  :root { --encre:#1d2433; --gris:#5b6478; --trait:#d9dee8; --fond:#f4f6fa; --bleu:#2459c4; }
+  :root { --encre:#1d2433; --gris:#5b6478; --trait:#d9dee8; --fond:#f4f6fa; --bleu:#2459c4; --orange:#b4540a; }
   * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
   body { margin:0; background:var(--fond); color:var(--encre); font:15px/1.45 system-ui,sans-serif; }
-  header { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; padding:12px 20px;
+  header { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; padding:12px 20px;
            background:#fff; border-bottom:1px solid var(--trait); }
   h1 { font-size:18px; margin:0 8px 0 0; }
-  h2 { font-size:17px; margin:0 0 4px; }
+  h2 { font-size:22px; line-height:1.25; margin:2px 0 6px; }
+  h3 { font-size:15px; margin:20px 0 8px; }
   select, button { font:inherit; padding:7px 12px; border:1px solid #b9c1d0; border-radius:7px;
                    background:#fff; color:var(--encre); }
   button { cursor:pointer; }
   button:hover:not(:disabled) { border-color:var(--bleu); }
-  button:disabled { opacity:.45; cursor:default; }
   button.principal { background:var(--bleu); border-color:var(--bleu); color:#fff; }
   :focus-visible { outline:3px solid #8fb0f5; outline-offset:1px; }
   main { display:flex; flex-wrap:wrap; gap:18px; padding:18px 20px; align-items:flex-start; }
   #gauche { width:642px; max-width:100%; }
-  #droite { flex:1 1 480px; min-width:0; background:#fff; border:1px solid var(--trait);
-            border-radius:10px; padding:16px; }
+  #droite { flex:1 1 440px; min-width:0; background:#fff; border:1px solid var(--trait);
+            border-radius:10px; padding:16px 20px 20px; }
   #scene { position:relative; height:362px; }
   .battle { position:absolute; top:0; left:0; margin:0; }
-  #journal { position:relative; left:0; max-width:none; height:190px; overflow:auto; background:#fff; margin:8px 0 0;
-             border:1px solid var(--trait); border-radius:8px; }
+  #journal { position:relative; left:0; max-width:none; height:190px; overflow:auto; background:#fff;
+             margin:8px 0 0; border:1px solid var(--trait); border-radius:8px; }
   #controles, #coups { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; align-items:center; }
   #coups button { text-align:left; }
   #coups small { display:block; color:var(--gris); }
+  .attaques { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:8px; }
+  .attaques button, .remplacants button { padding:9px 11px; }
+  .ligne { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+  .fort { color:#17692f; font-weight:600; } .faible { color:#a03a12; font-weight:600; }
+  #coups .fort, #coups .faible { display:inline; }
+  .remplacants { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px; }
+  .remplacants .barre i, .fiche .barre i { background:#2f9e4f; }
+  .barre.moyen i { background:#d9a21b !important; } .barre.bas i { background:#cf3f2e !important; }
+  .mega { width:100%; display:flex; gap:8px; align-items:flex-start; padding:9px 11px; border-radius:8px;
+          border:1px solid #b9c1d0; background:#fff; cursor:pointer; }
+  .mega:has(:checked) { border-color:var(--bleu); background:#e3ebfb; }
+  .fiche { padding:10px 12px; border-radius:8px; background:var(--fond); margin-bottom:8px; }
+  .fiche.actif { background:#e3ebfb; }
+  .fiche .infos { margin:6px 0 0; font-size:13px; }
+  .fiche .infos p { margin:3px 0; }
+  .fiche details { margin-top:6px; } .fiche summary { font-size:13px; }
+  .camps { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:4px 18px; }
+  .camps h3 { margin-top:0; }
+  .statut { font-size:11px; font-weight:600; padding:2px 5px; border-radius:4px; background:#7a3b8f; color:#fff; }
   .groupe { width:100%; color:var(--gris); font-size:13px; }
   #statut { font-weight:600; min-height:22px; }
+  #onglets { display:flex; gap:6px; margin-bottom:14px; }
+  #onglets button[aria-pressed=true] { background:var(--encre); border-color:var(--encre); color:#fff; }
+  .surtitre { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; color:var(--gris); }
+  .icone { display:inline-block; width:40px; height:30px; flex:none; }
+  .aide { color:var(--gris); font-size:13px; margin:4px 0; }
+  .pourquoi { margin:0; padding-left:20px; }
+  .pourquoi li { margin:4px 0; }
+  .option { display:grid; grid-template-columns:62px 1fr 68px; gap:2px 10px; align-items:center;
+            padding:9px 10px; border-radius:8px; margin-bottom:6px; background:var(--fond); }
+  .option.choisi { background:#e3ebfb; }
+  .option b { font-weight:600; }
+  .option .pct { text-align:right; white-space:nowrap; font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .option .detail { color:var(--gris); font-size:13px; }
+  .barre { height:7px; border-radius:4px; background:#cfd6e4; margin-top:5px; overflow:hidden; }
+  .barre i { display:block; height:100%; background:var(--bleu); }
+  .adverse .barre i { background:#d9822b; }
+  .type { justify-self:center; font-size:11px; font-weight:600; padding:2px 5px; border-radius:4px; color:#fff; }
+  .etiquette { font-size:12px; font-weight:600; color:var(--bleu); margin-left:6px; }
+  .retour { border-top:1px solid var(--trait); margin-top:16px; padding-top:10px; }
+  details { margin-top:16px; }
+  summary { cursor:pointer; color:var(--bleu); font-weight:600; }
   .defile { overflow-x:auto; }
-  table { border-collapse:separate; border-spacing:2px; margin-top:10px; font-size:13px; }
+  table { border-collapse:separate; border-spacing:2px; margin-top:8px; font-size:13px; }
   th { font-weight:500; padding:4px 6px; text-align:left; white-space:nowrap; }
   thead th { vertical-align:bottom; max-width:92px; white-space:normal; }
-  td { text-align:center; padding:5px 6px; border-radius:4px; min-width:50px;
-       font-variant-numeric:tabular-nums; }
-  td.proba { text-align:left; min-width:104px; white-space:nowrap; }
-  .barre { display:inline-block; height:10px; background:var(--bleu); border-radius:3px; margin-right:5px; }
+  td { text-align:center; padding:5px 6px; border-radius:4px; min-width:50px; font-variant-numeric:tabular-nums; }
   tr.choisi th { font-weight:700; }
-  tr.choisi th::before { content:"▶ "; color:var(--bleu); }
-  .aide { color:var(--gris); font-size:13px; margin:4px 0; }
-  #phrase { margin:8px 0; }
+  /* règle nécessaire au moteur, mais inutile à lire */
+  #journal .inner > .chat:has(> small), #journal .inner > div:has(> small > em) { display:none; }
 </style>
 </head>
 <body>
 <header>
   <h1>Pokémon × OpenSpiel</h1>
   <select id="mode" aria-label="Mode">
-    <option value="regarder">Regarder deux bots</option>
-    <option value="jouer">Jouer contre le bot</option>
+    <option value="regarder">Regarder deux bots (IA contre IA)</option>
+    <option value="jouer">Jouer contre une IA</option>
   </select>
-  <label id="choix-adv">OpenSpiel contre
-    <select id="adversaire">
-      <option value="heuristique">Heuristique (règles simples)</option>
-      <option value="puissance">Puissance (attaque la plus forte)</option>
-      <option value="hasard">Hasard</option>
-      <option value="prudent">Prudent (sans hasard)</option>
-    </select>
-  </label>
+  <select id="ia1" aria-label="Première IA"></select>
+  <span class="ia2">contre</span>
+  <select id="ia2" class="ia2" aria-label="Deuxième IA"></select>
   <button class="principal" id="nouveau">Nouveau combat</button>
+  <label class="ia2"><input type="checkbox" id="enchainer"> Enchaîner les combats</label>
+  <span id="score" class="ia2"></span>
 </header>
 <main>
   <section id="gauche">
@@ -88,19 +122,171 @@ for (const f of ['js/lib/ps-polyfill.js', 'config/config.js', 'js/lib/jquery-1.1
           <option value="lent">lente</option><option value="rapide">rapide</option></select></label>
       <label><input type="checkbox" id="son"> Son</label>
     </div>
-    <div id="statut" role="status">Lancez un combat.</div>
+    <div id="statut" role="status">Choisissez les joueurs, puis lancez un combat.</div>
     <div id="coups"></div>
     <div id="journal" class="battle-log"></div>
   </section>
   <section id="droite">
-    <h2 id="titre">Ce que pense le bot</h2>
-    <div id="pensee"><p class="aide">À chaque tour, le bot remplit un tableau : ses coups en lignes,
-      ceux de l'adversaire en colonnes. OpenSpiel calcule ensuite avec quelle probabilité jouer chaque coup.</p></div>
+    <div id="onglets" hidden></div>
+    <div id="pensee">
+      <h2>Ici, l'IA explique ses choix</h2>
+      <ol class="pourquoi">
+        <li>Elle liste ses coups et ceux que l'adversaire pourrait jouer.</li>
+        <li>Pour chaque combinaison, le vrai moteur de Showdown joue le tour : talents, objets, météo, Méga-Évolution… Elle note la position obtenue.</li>
+        <li>OpenSpiel calcule avec quelle probabilité jouer chaque coup.</li>
+      </ol>
+      <h3>Les IA disponibles</h3>
+      <ul class="pourquoi">
+        <li><b>OpenSpiel</b> : suit les trois étapes, puis tire son coup au sort.</li>
+        <li><b>Prudent</b> : même tableau, mais joue toujours le coup le moins risqué.</li>
+        <li><b>Heuristique</b> : suit des règles écrites à la main.</li>
+        <li><b>Puissance</b> : joue toujours l'attaque la plus puissante.</li>
+        <li><b>Hasard</b> : joue n'importe quoi.</li>
+      </ul>
+    </div>
   </section>
 </main>
 <script>
 const $id = x => document.getElementById(x);
-let battle = null, etat = null, recu = 0, enVol = false, dernierTour = null, clique = null, enPause = false;
+
+// --- le français : noms et phrases officiels, fournis par Showdown -------------
+const FR = (window.BattleText && BattleText.fr) || {};
+if (FR.Pokedex) {
+  Dex.text.getLanguage = () => 'fr';
+  Dex.loadTextData('fr');
+}
+const cleNom = x => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+const traduire = (table, nom) => FR[table]?.[cleNom(nom)]?.name || nom;
+const nomPokemon = nom => traduire('Pokedex', nom);
+const nomAttaque = nom => traduire('Moves', nom);
+const voyelle = nom => /^[aeiouàâäéèêëîïôöûüœh]/i.test(nom);
+const deNom = nom => (voyelle(nom) ? 'd’' : 'de ') + nom;
+const queNom = nom => (voyelle(nom) ? 'qu’' : 'que ') + nom;
+
+// Astuces écrites en anglais par le serveur (celles qui peuvent servir en Random Battle).
+const ASTUCES = [
+  [/(Fake Out|First Impression|Mat Block) only works on your first turn out\.?/,
+   (_, a) => `${nomAttaque(a)} ne marche qu’au premier tour du Pokémon sur le terrain.`],
+  [/Since gen 7, Dark is immune to Prankster moves\.?/, 'Le type Ténèbres est immunisé aux attaques rendues prioritaires par Farceur.'],
+  [/Psychic Terrain doesn't affect airborne Pok.mon\.?/, 'Le Champ Psychique n’a pas d’effet sur les Pokémon en l’air.'],
+  [/If a Terastallized Pokemon uses Roost, it remains Flying-type\.?/, 'Un Pokémon téracristallisé qui utilise Atterrissage reste de type Vol.'],
+  [/Some effects can force a Pokemon to use (.+) again in a row\.?/, (_, a) => `Certains effets peuvent forcer un Pokémon à réutiliser ${nomAttaque(a)}.`],
+  [/Sleep Clause Mod prevents.*/, 'Règle : un joueur ne peut pas endormir plus d’un Pokémon adverse à la fois.'],
+  [/Sleep Clause Mod activated\.?/, 'Règle : un Pokémon adverse dort déjà, impossible d’en endormir un autre.'],
+  [/Illusion Level Mod is active.*/, 'Illusion cachait aussi le vrai niveau de ce Pokémon.'],
+  [/(.+) did not hit because the target is (fainted|the user)\.?/, (_, a, c) => `${nomAttaque(a)} échoue : la cible est ${c === 'fainted' ? 'K.O.' : 'le lanceur'}.`],
+  [/(.+)'s BP doubled on grounded target\.?/, (_, a) => `La puissance de ${nomAttaque(a)} est doublée sur une cible au sol.`],
+  [/Normal-type moves become Electric-type after using (.+)\./, (_, a) => `Après ${nomAttaque(a)}, les attaques Normal deviennent Électrik.`],
+  [/This battle cannot progress\. Endless Battle Clause activated!/, 'Ce combat ne peut plus avancer : il est arrêté.'],
+];
+function astuceFr(ligne) {
+  for (const [motif, fr] of ASTUCES) if (motif.test(ligne)) {
+    const [, genre, texte] = ligne.split('|');
+    return `|${genre}|${texte.replace(motif, fr)}`;
+  }
+  return ligne;
+}
+
+// Prépare une ligne du combat pour l'affichage : noms français, pseudos courts.
+function ligneFr(ligne) {
+  if (/^\|(j|l|n|t:|gametype|tier|rated)\|/.test(ligne)) return null;
+  if (ligne.startsWith('|rule|'))
+    return ligne.startsWith('|rule|HP Percentage Mod') ? '|rule|HP Percentage Mod: PV affichés en pourcentage' : null;
+  if (/^\|-(hint|message)\|/.test(ligne)) return astuceFr(ligne);
+  return ligne
+    // un Pokémon y est désigné par son surnom : ici, son nom anglais
+    .replace(/(\|(?:\[[a-z]+\] ?)?p[12][ab]?: )([^|]+)/g, (_, debut, nom) => debut + nomPokemon(nom))
+    .replace(/\b(OpenSpiel|Prudent|Heuristique|Puissance|Hasard)( [12])? [0-9a-f]{4}\b/g, '$1$2')
+    .replace(/\bVous [0-9a-f]{4}\b/g, 'Joueur');
+}
+if (FR.TypeNames && window.BattleTextParser) {   // « de type Fairy » → « de type Fée »
+  const phrase = BattleTextParser.prototype.parseArgs;
+  BattleTextParser.prototype.parseArgs = function (...args) {
+    return phrase.apply(this, args).replace(/\btype ([A-Z][a-z]+)\b/g, (tout, t) => FR.TypeNames[t] ? 'type ' + FR.TypeNames[t] : tout);
+  };
+}
+if (FR.Default) {   // « OpenSpiel envoie », et non « L'OpenSpiel envoie »
+  const phrases = FR.Default.default;
+  for (const k in phrases) if (typeof phrases[k] === 'string')
+    phrases[k] = phrases[k].replace(/\{TRAINER:definite(:capitalize)?\}/g, '{TRAINER}');
+}
+
+// Petites étiquettes de l'écran de combat, écrites en anglais dans le moteur.
+const ETIQUETTES = {
+  'Critical hit': 'Coup critique', 'Super-effective': 'Super efficace', Resisted: 'Peu efficace',
+  Immune: 'Immunisé', Missed: 'Raté', Failed: 'Échec', Blocked: 'Bloqué', Protected: 'Protégé',
+  'Protection broken': 'Protection brisée', Damage: 'Dégâts', Restored: 'Restauré', Faded: 'Dissipé',
+  Asleep: 'Endormi', Burned: 'Brûlé', Frozen: 'Gelé', Paralyzed: 'Paralysé', Poisoned: 'Empoisonné',
+  'Toxic poison': 'Poison grave', 'Already asleep': 'Déjà endormi', 'Already burned': 'Déjà brûlé',
+  'Already frozen': 'Déjà gelé', 'Already paralyzed': 'Déjà paralysé', 'Already poisoned': 'Déjà empoisonné',
+  'Burn cured': 'Brûlure soignée', Cured: 'Soigné', 'Paralysis cured': 'Paralysie soignée',
+  'Poison cured': 'Poison soigné', Thawed: 'Dégelé', 'Woke up': 'Réveillé', 'Team Cured': 'Équipe soignée',
+  BRN: 'BRÛ', PSN: 'PSN', TOX: 'TOX', SLP: 'SOM', PAR: 'PAR', FRZ: 'GEL',
+  'Item Stolen': 'Objet volé', 'Item knocked off': 'Objet perdu', Balloon: 'Ballon', 'Balloon popped': 'Ballon éclaté',
+  Sash: 'Ceinture Force', Transformed: 'Transformé', 'Stat drop blocked': 'Baisse empêchée',
+  'Stats inverted': 'Stats inversées', 'Stats swapped': 'Stats échangées', 'Stats copied': 'Stats copiées',
+  'Stats reset': 'Stats remises à zéro', 'Boosts lost': 'Bonus perdus', '+Crit rate': '+ Critique',
+  Attracted: 'Amoureux', Confused: 'Confus', Cursed: 'Maudit', Disabled: 'Entravé', Drowsy: 'Somnolent',
+  Encored: 'Encore', Identified: 'Identifié', Imprisoning: 'Possessif', Ingrained: 'Enraciné',
+  Lightened: 'Allégé', 'Smacked Down': 'Au sol', Taunted: 'Provoqué', Tormented: 'Tourmenté',
+  'De-seeded': 'Vampigraine retirée', 'Illusion ended': 'Illusion dissipée', 'Slow Start ended': 'Début Calme terminé',
+  'Perish next turn': 'K.O. au prochain tour', Enduring: 'Tient bon', Focusing: 'Concentration', Landed: 'Atterri',
+  'Trap set': 'Piège posé', 'Trap failed': 'Piège raté', Flinched: 'Apeuré', Immobilized: 'Immobilisé',
+  'Loafing around': 'Paresse', 'Lost focus': 'Déconcentré', 'Must recharge': 'Doit se reposer',
+  Attract: 'Attraction', Confusion: 'Confusion', Sun: 'Soleil', Rain: 'Pluie', Sandstorm: 'Tempête de sable',
+  Snow: 'Neige', Hail: 'Grêle', Flying: 'En l’air', Underground: 'Sous terre', Underwater: 'Sous l’eau',
+  'Leech Seed': 'Vampigraine'};
+const STATS = {Atk: 'Atq', Def: 'Déf', SpA: 'Atq Spé', SpD: 'Déf Spé', Spe: 'Vit', Accuracy: 'Précision', Evasion: 'Esquive'};
+
+function etiquetteFr(texte) {
+  const s = texte.replace(/\u00a0/g, ' ').trim();
+  if (!s) return texte;
+  let m;
+  if (ETIQUETTES[s]) return ETIQUETTES[s];
+  if ((m = s.match(/^(already )?([\d.]+×) (\w+)$/)) && STATS[m[3]])
+    return `${m[1] ? 'déjà ' : ''}${m[2].replace('.', ',')}\u00a0${STATS[m[3]]}`;
+  if ((m = s.match(/^(.+) ended$/))) return etiquetteFr(m[1]) + ' : fini';
+  if ((m = s.match(/^Perish in (\d)$/))) return `K.O. dans ${m[1]} tours`;
+  if ((m = s.match(/^\((\d+)(?: or (\d+))? turns?\)$/))) return `(${m[1]}${m[2] ? ' ou ' + m[2] : ''} tours)`;
+  for (const table of ['Moves', 'Abilities', 'Items']) {
+    const nom = traduire(table, s);
+    if (nom !== s) return nom;
+  }
+  return texte;
+}
+function traduireEcran(racine) {
+  const marche = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+  for (let n = racine.nodeType === 3 ? racine : marche.nextNode(); n; n = marche.nextNode()) {
+    // les phrases de la barre de message sont déjà en français
+    if (n.parentElement?.closest('.messagebar, .turn, .trainer')) continue;
+    const fr = etiquetteFr(n.data);
+    if (fr !== n.data) n.data = fr;
+    if (racine === n) break;
+  }
+}
+new MutationObserver(modifs => {
+  for (const m of modifs) for (const n of m.addedNodes) traduireEcran(n);
+}).observe($id('scene'), {childList: true, subtree: true});
+
+const IAS = {openspiel: 'OpenSpiel', prudent: 'Prudent', heuristique: 'Heuristique',
+             puissance: 'Puissance', hasard: 'Hasard'};
+const TYPES = {normal: ['Normal', '#6d6d4e'], fire: ['Feu', '#c2500c'], water: ['Eau', '#3a63c8'],
+  electric: ['Élec.', '#8a6d00'], grass: ['Plante', '#3f7d28'], ice: ['Glace', '#2f7f7f'],
+  fighting: ['Combat', '#a82a24'], poison: ['Poison', '#8a3a8a'], ground: ['Sol', '#8a6a1f'],
+  flying: ['Vol', '#6a55b8'], psychic: ['Psy', '#c22d5e'], bug: ['Insecte', '#66730f'],
+  rock: ['Roche', '#7d6b22'], ghost: ['Spectre', '#5d4780'], dragon: ['Dragon', '#5a28d8'],
+  dark: ['Ténèbres', '#5a463a'], steel: ['Acier', '#5f5f7d'], fairy: ['Fée', '#a8486a'],
+  stellar: ['Stellaire', '#2f7f7f']};
+const nomType = t => (TYPES[t] || [t])[0];
+
+let battle = null, etat = null, recu = 0, enVol = false, clique = null, enPause = false;
+let journal = [], cote = 0, dessine = '', tableauOuvert = false, complet = false;
+let fiches = null, vue = 'fiches', megaVoulue = false;
+let scores = {}, compte = false, relance = 0;
+
+for (const s of ['ia1', 'ia2'])
+  for (const [v, n] of Object.entries(IAS)) $id(s).append(new Option(n, v));
+$id('ia2').value = 'heuristique';
 
 function el(nom, texte, classe) {
   const e = document.createElement(nom);
@@ -108,12 +294,19 @@ function el(nom, texte, classe) {
   if (classe) e.className = classe;
   return e;
 }
+function icone(pokemon) {
+  const s = el('span', undefined, 'icone');
+  s.style.cssText = Dex.getPokemonIcon(pokemon);
+  return s;
+}
 async function envoyer(chemin, corps) {
   const r = await fetch(chemin, {method: 'POST', body: JSON.stringify(corps)});
   const d = await r.json();
   if (!r.ok) throw new Error(d.erreur);
   return d;
 }
+
+// --- le combat ---------------------------------------------------------------
 
 function reglerVitesse() {
   if (!battle) return;
@@ -123,11 +316,11 @@ function reglerVitesse() {
 }
 
 async function nouveau() {
-  const mode = $id('mode').value;
+  clearTimeout(relance);
   $id('statut').textContent = 'Préparation du combat…';
-  $id('coups').replaceChildren();
+  $id('coups').replaceChildren(); $id('coups').dataset.cle = '';
   try {
-    await envoyer('/nouveau', {mode, bot: 'openspiel', adversaire: $id('adversaire').value});
+    await envoyer('/nouveau', {mode: $id('mode').value, bot: $id('ia1').value, adversaire: $id('ia2').value});
   } catch (e) { $id('statut').textContent = 'Impossible : ' + e.message; return; }
   if (battle) battle.destroy();
   $id('scene').replaceChildren(el('div', undefined, 'battle'));
@@ -135,21 +328,29 @@ async function nouveau() {
   battle = new Battle({id: 'local', $frame: $('.battle'), $logFrame: $('#journal'), log: [], paused: false});
   battle.setMute(!$id('son').checked);
   reglerVitesse();
-  etat = null; recu = 0; dernierTour = null; clique = null; enPause = false;
+  etat = null; recu = 0; journal = []; dessine = ''; clique = null; enPause = false;
+  complet = false; compte = false; cote = 0; fiches = null; megaVoulue = false;
   $id('pause').textContent = 'Pause';
 }
 
 async function lire() {
-  if (!battle || enVol) return;
+  if (!battle || enVol || complet) return;
   enVol = true;
   const b = battle;
   try {
     const d = await (await fetch('/etat?depuis=' + recu)).json();
-    if (b !== battle || d.id === null) return;
-    if (!etat && d.role) b.setViewpoint(d.role);
-    if (!d.role) return;
+    if (b !== battle || d.id === null || !d.role) return;
+    if (!etat) {
+      b.setViewpoint(d.role);
+      if (!d.reflexions[0] && d.reflexions[1]) cote = 1;
+    }
+    complet = d.fini && !d.journal.length;
     etat = d; recu = d.total;
-    for (const ligne of d.journal) b.add(ligne);
+    for (const ligne of d.journal) { 
+      journal.push(ligne);
+      const fr = ligneFr(ligne);
+      if (fr) b.add(fr);
+    }
     afficher();
   } catch (e) { $id('statut').textContent = 'Connexion perdue avec combat_web.py.'; }
   finally { enVol = false; }
@@ -161,18 +362,303 @@ function afficher() {
   let texte = 'Tour ' + Math.max(battle.turn, 0);
   if (etat.erreur) texte = 'Erreur : ' + etat.erreur;
   else if (etat.fini && aJour) {
-    const g = joue ? (etat.gagne ? 'Vous avez gagné !' : 'Le bot a gagné.')
-                   : (etat.gagne ? etat.bot : etat.adversaire) + ' gagne le combat.';
-    texte = (etat.gagne === null ? 'Égalité.' : g);
+    const gagnant = etat.gagne ? etat.bot : etat.adversaire;
+    texte = etat.gagne === null ? 'Égalité.' : joue
+      ? (etat.gagne ? 'Vous avez gagné !' : "L'IA a gagné.") : gagnant + ' gagne le combat.';
+    if (!joue && !compte) finDeCombat(etat.gagne === null ? null : gagnant);
   } else if (joue && etat.demande && aJour && clique !== etat.demande) texte += ' : à vous de jouer';
   if ($id('statut').textContent !== texte) $id('statut').textContent = texte;
   afficherCoups(joue && aJour && clique !== etat.demande ? etat.options : null);
+  afficherOnglets(joue);
 
-  // En mode "regarder", on suit l'animation ; en mode "jouer", le dernier tour termine.
-  const r = etat.reflexions;
-  const vue = joue ? r[r.length - 1] : r.filter(x => x.tour <= battle.turn).pop();
-  const cle = vue && r.indexOf(vue);
-  if (vue && cle !== dernierTour) { dernierTour = cle; dessiner(vue, joue); }
+  if (joue && etat.fiches && aJour) fiches = etat.fiches;   // après l'animation, pour ne rien dévoiler
+  if (joue && vue === 'fiches') return afficherFiches();
+  const liste = etat.reflexions[cote];
+  if (!liste) return sansTableau();
+  // En mode « regarder » on suit l'animation ; en mode « jouer », le dernier tour terminé.
+  const k = joue ? liste.length - 1 : liste.findLastIndex(x => x.tour <= battle.turn);
+  if (k < 0) {
+    if (joue && dessine !== 'attente') {
+      dessine = 'attente';
+      $id('pensee').replaceChildren(el('p', 'Le raisonnement de l’IA apparaîtra ici une fois le premier tour joué.', 'aide'));
+    }
+    return;
+  }
+  const cle = `${etat.id}/${cote}/${k}`;
+  if (cle !== dessine) { dessine = cle; expliquer(liste[k], joue ? liste[k] : liste[k - 1], joue); }
+}
+
+function finDeCombat(gagnant) {
+  compte = true;
+  if (gagnant) scores[gagnant] = (scores[gagnant] || 0) + 1;
+  const a = etat.bot, b = etat.adversaire;
+  $id('score').textContent = `Score : ${a} ${scores[a] || 0} – ${scores[b] || 0} ${b}`;
+  if ($id('enchainer').checked) relance = setTimeout(() => $id('enchainer').checked && nouveau(), 4000);
+}
+
+function afficherOnglets(joue) {
+  const zone = $id('onglets'), cle = `${etat.id}/${joue ? vue : cote}`;
+  if (zone.dataset.cle === cle) return;
+  zone.dataset.cle = cle; zone.hidden = false; zone.replaceChildren();
+  const onglets = joue ? [['Les Pokémon', 'fiches'], ['Réflexion de l’IA', 'ia']]
+    : [['Réflexion : ' + etat.bot, 0], ['Réflexion : ' + etat.adversaire, 1]];
+  for (const [nom, valeur] of onglets) {
+    const b = el('button', nom);
+    b.setAttribute('aria-pressed', valeur === (joue ? vue : cote));
+    b.onclick = () => { if (joue) vue = valeur; else cote = valeur; dessine = ''; afficher(); };
+    zone.append(b);
+  }
+}
+
+function sansTableau() {
+  const cle = `${etat.id}/${cote}/sans`;
+  if (dessine === cle) return;
+  dessine = cle;
+  const nom = cote ? etat.adversaire : etat.bot;
+  const regle = nom.startsWith('Hasard') ? 'Elle joue un coup au hasard, sans regarder le combat.'
+    : nom.startsWith('Puissance') ? "Elle joue toujours l'attaque la plus puissante, même si l'adversaire y résiste."
+    : 'Elle suit des règles écrites à la main : poser des pièges, se renforcer si le face-à-face est bon, changer de Pokémon s’il est mauvais, sinon attaquer.';
+  $id('pensee').replaceChildren(el('h2', nom + " n'utilise pas OpenSpiel"), el('p', regle),
+    el('p', 'Elle ne calcule pas de probabilités : il n’y a donc rien à détailler ici.', 'aide'));
+}
+
+// --- l'explication -----------------------------------------------------------
+
+const pct = p => p > 0 && p < 0.01 ? '<1 %' : Math.round(100 * p) + ' %';
+const nombre = v => (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',').replace('-', '−');
+const propre = nom => nom.replace(/ \?$/, '').replace(/ \+ Méga$/, '');
+// Nom affiché d'un coup : « Séisme », « Séisme + Méga », « Séisme ? », « → Ronflex »
+function etiquette(nom) {
+  if (nom.startsWith('→ ')) return '→ ' + nomPokemon(nom.slice(2));
+  return nomAttaque(propre(nom)) + (/ \+ Méga$/.test(nom) ? ' + Méga' : '') + (/ \?$/.test(nom) ? ' ?' : '');
+}
+const action = (nom, infos) => infos.genre === 'changement' ? 'Envoyer ' + nomPokemon(infos.pokemon) : etiquette(nom).replace(/ \?$/, '');
+
+function faits(i, cible) {
+  if (i.genre === 'changement')
+    return i.subit ? `Entre avec ${pct(i.pv)} de PV. Au pire, perd environ ${pct(Math.min(i.subit, 1))} de sa barre (${nomAttaque(i.par)})`
+                   : `Entre avec ${pct(i.pv)} de PV. Aucun dégât prévu`;
+  if (i.genre === 'statut') return i.effet[0].toUpperCase() + i.effet.slice(1);
+  if (!i.degats) return `Aucun effet sur ${nomPokemon(cible)}`;
+  const e = i.efficacite > 1 ? ', super efficace' : i.efficacite < 1 ? ', peu efficace' : '';
+  return `Retire environ ${pct(Math.min(i.degats, 1))} de la barre ${deNom(nomPokemon(cible))}${e}` + (i.ko ? '. K.O. probable' : '');
+}
+
+// Le coup adverse, parmi ceux qui sont attendus, contre lequel ce coup s'en sort le moins bien.
+function crainte(r, i) {
+  let pire = -1;
+  r.probas_adverses.forEach((q, j) => {
+    if (q > 0 && (pire < 0 || r.tableau[i][j] < r.tableau[i][pire])) pire = j;
+  });
+  return pire;
+}
+
+function raisons(r) {
+  const c = r.choisi, joues = r.mes_probas.map((p, i) => [p, i]).filter(([p]) => p > 0)
+    .sort((a, b) => b[0] - a[0]).map(([, i]) => i);
+  const nom = i => action(r.mes_coups[i], r.infos_miens[i]);
+  const eux = j => action(r.coups_adverses[j], r.infos_adverses[j]);
+  const liste = [];
+  const pareils = joues.every(i => r.tableau[i].every((v, j) => Math.abs(v - r.tableau[joues[0]][j]) < 0.005));
+  if (joues.length > 1 && pareils) {
+    liste.push('Ces coups donnent le même résultat estimé : elle en prend un au hasard parmi eux.');
+  } else if (joues.length > 1) {
+    const peurs = joues.slice(0, 3).map(i => [i, crainte(r, i)]);
+    if (new Set(peurs.map(([, j]) => j)).size > 1)
+      liste.push('Aucun coup n’est bon contre tout. ' + peurs.map(([i, j]) => `« ${nom(i)} » craint surtout « ${eux(j)} »`).join(', ') + '.');
+    else liste.push('Plusieurs coups se valent, selon ce que fait l’adversaire.');
+    liste.push('Si l’IA jouait toujours le même, l’adversaire pourrait s’y préparer. Elle tire donc au sort.');
+  } else if (r.mes_coups.length === 1) liste.push('C’est le seul coup possible.');
+  else {
+    const domine = r.tableau.every(l => l.every((v, j) => r.tableau[c][j] >= v - 0.005));
+    liste.push(domine ? 'C’est le meilleur coup, quoi que fasse l’adversaire.'
+      : 'Il existe parfois mieux, mais c’est le coup dont le pire résultat est le moins mauvais.');
+  }
+  if (r.infos_miens[c].mega) liste.push(`${nomPokemon(r.actif)} méga-évolue d’abord : ses statistiques montent et son talent peut changer.`);
+  liste.push(faits(r.infos_miens[c], r.adversaire) + '.');
+  liste.push(`${nomPokemon(r.actif)} est ${r.plus_rapide ? 'plus rapide' : 'plus lent'} ${queNom(nomPokemon(r.adversaire))}` +
+    (r.plus_rapide ? ' : il frappe en général le premier.' : ' : il encaisse en général avant de frapper.'));
+  return liste;
+}
+
+function carte(nom, infos, proba, cible, choisi) {
+  const o = el('div', undefined, 'option' + (choisi ? ' choisi' : ''));
+  if (infos.genre === 'changement') o.append(icone(infos.pokemon));
+  else {
+    const t = el('span', nomType(infos.type), 'type');
+    t.style.background = (TYPES[infos.type] || [0, '#5b6478'])[1];
+    o.append(t);
+  }
+  const milieu = el('div'), titre = el('b', action(nom, infos)), barre = el('div', undefined, 'barre'), i = el('i');
+  milieu.append(titre);
+  if (choisi) milieu.append(el('span', 'choisi', 'etiquette'));
+  if (/ \?$/.test(nom)) milieu.append(el('span', ' pas encore vue' + (infos.chance < 0.995 ? ` (${pct(infos.chance)} de chances de l’avoir)` : ''), 'detail'));
+  i.style.width = 100 * proba + '%';
+  barre.append(i);
+  milieu.append(el('div', faits(infos, cible), 'detail'), barre);
+  o.append(milieu, el('span', pct(proba), 'pct'));
+  return o;
+}
+
+// Ce que l'adversaire a vraiment choisi à ce tour, lu dans le journal du combat.
+function coupReel(tour) {
+  const monRole = etat.role, lui = cote === 0 ? (monRole === 'p1' ? 'p2' : 'p1') : monRole;
+  const camp = etat.mode === 'jouer' ? monRole : lui;   // en mode « jouer », la caméra est la vôtre
+  let dedans = false;
+  for (const ligne of journal) {
+    const m = ligne.split('|');
+    if (m[1] === 'turn') { if (dedans) return null; dedans = +m[2] === tour; }
+    if (!dedans || !m[2] || !m[2].startsWith(camp)) continue;
+    if (m[1] === 'move') return {nom: m[3], changement: false};
+    if (m[1] === 'switch') return {nom: m[3].split(',')[0], changement: true};
+    if (m[1] === 'cant' || m[1] === 'faint') return null;
+  }
+  return null;
+}
+
+function bilan(r, joue) {
+  const reel = r && coupReel(r.tour);
+  if (!reel) return null;
+  const id = x => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const j = r.coups_adverses.findIndex((n, k) => {
+    const i = r.infos_adverses[k];
+    return reel.changement ? i.genre === 'changement' && id(reel.nom).startsWith(id(i.pokemon))
+                           : i.genre !== 'changement' && id(propre(n)) === id(reel.nom);
+  });
+  const qui = joue ? 'Vous avez' : 'l’adversaire a', fait = reel.changement ? 'envoyé ' + nomPokemon(reel.nom) : 'joué ' + nomAttaque(reel.nom);
+  const p = el('p', undefined, 'retour');
+  p.append(el('b', joue ? 'Et en vrai ? ' : `Au tour ${r.tour} : `), `${qui} ${fait}. `,
+    j < 0 ? 'L’IA ne l’avait pas envisagé.' : r.probas_adverses[j] > 0
+      ? `L’IA s’y attendait à ${pct(r.probas_adverses[j])}.` : 'L’IA pensait que ce serait un mauvais choix (0 %).');
+  return p;
+}
+
+function expliquer(r, precedent, joue) {
+  const zone = $id('pensee'), c = r.choisi, noeuds = [];
+  const haut = el('div', undefined, 'surtitre');
+  const etatTour = r.valeur > 0.25 ? 'tour plutôt favorable' : r.valeur < -0.25 ? 'tour plutôt difficile' : 'tour équilibré';
+  haut.append(`Tour ${r.tour}`, icone(r.actif), el('b', nomPokemon(r.actif)), 'face à', icone(r.adversaire), el('b', nomPokemon(r.adversaire)), `· ${etatTour}`);
+  const joues = r.mes_probas.filter(p => p > 0).length;
+  noeuds.push(haut, el('h2', (joue ? 'L’IA a choisi : ' : 'L’IA choisit : ') + action(r.mes_coups[c], r.infos_miens[c])),
+    el('p', joues > 1 ? `Elle hésitait entre ${joues} coups. Celui-ci avait ${pct(r.mes_probas[c])} de chances d’être tiré.`
+                      : 'Elle n’hésite pas.', 'aide'));
+
+  noeuds.push(el('h3', 'Pourquoi ?'));
+  const ul = el('ul', undefined, 'pourquoi');
+  raisons(r).forEach(t => ul.append(el('li', t)));
+  noeuds.push(ul);
+
+  noeuds.push(el('h3', 'Ses coups'));
+  const ordre = r.mes_coups.map((_, i) => i).sort((a, b) => r.mes_probas[b] - r.mes_probas[a]);
+  for (const i of ordre.filter(i => r.mes_probas[i] > 0))
+    noeuds.push(carte(r.mes_coups[i], r.infos_miens[i], r.mes_probas[i], r.adversaire, i === c));
+  const ecartes = ordre.filter(i => r.mes_probas[i] === 0);
+  if (ecartes.length) noeuds.push(el('p', 'Écartés (0 %) : ' + ecartes.map(i => action(r.mes_coups[i], r.infos_miens[i])).join(', ') + '.', 'aide'));
+
+  // Si l'IA n'hésite pas, la réponse adverse calculée est souvent arbitraire : on le dit.
+  noeuds.push(el('h3', joue ? 'Ce qu’elle attendait de vous' : 'Ce qu’elle attend de l’adversaire'));
+  const adverse = el('div', undefined, 'adverse');
+  r.coups_adverses.map((_, j) => j).filter(j => r.probas_adverses[j] > 0)
+    .sort((a, b) => r.probas_adverses[b] - r.probas_adverses[a]).slice(0, 4)
+    .forEach(j => adverse.append(carte(r.coups_adverses[j], r.infos_adverses[j], r.probas_adverses[j], r.actif, false)));
+  noeuds.push(adverse, el('p', 'C’est la meilleure défense contre elle, d’après son calcul. Ce n’est pas une prédiction de ce que l’adversaire va vraiment faire.', 'aide'));
+
+  const connu = savoir(r, joue);
+  if (connu) noeuds.push(connu);
+  const b = bilan(precedent, joue);
+  if (b) noeuds.push(b);
+  noeuds.push(tableau(r, ordre, joue));
+  zone.replaceChildren(...noeuds);
+}
+
+// Le bot ne triche pas : il distingue ce qu'il a vu de ce qu'il suppose.
+function savoir(r, joue) {
+  const s = r.savoir;
+  if (!s || !s.objet) return null;
+  const d = el('div'), ul = el('ul', undefined, 'pourquoi');
+  const ligne = (titre, x, table, vide) => {
+    const nom = x.nom ? traduire(table, x.nom) : vide, li = el('li');
+    li.append(titre + ' : ', el('b', nom), x.vu ? ' (vu)' : x.chance > 0.995 ? ' (le seul possible)'
+      : ` (pas encore vu, ${pct(x.chance)} de chances)`);
+    ul.append(li);
+  };
+  ligne('Objet', s.objet, 'Items', 'aucun');
+  ligne('Talent', s.talent, 'Abilities', 'inconnu');
+  if (s.mega) ul.append(el('li', s.mega > 0.995 ? 'Peut méga-évoluer.' : `Peut-être une Méga (${pct(s.mega)} de chances).`));
+  d.append(el('h3', joue ? 'Ce qu’elle savait de votre Pokémon' : 'Ce qu’elle sait du Pokémon adverse'), ul);
+  return d;
+}
+
+function tableau(r, ordre, joue) {
+  const d = el('details'), table = el('table'), tete = el('thead'), corps = el('tbody'), l1 = el('tr');
+  d.open = tableauOuvert;
+  d.ontoggle = () => { tableauOuvert = d.open; };
+  d.append(el('summary', 'Voir le tableau résolu par OpenSpiel'),
+    el('p', 'Chaque case estime le résultat du tour si les deux coups sont joués. Bleu : bon pour l’IA. Orange : mauvais. +1 vaut à peu près une barre de vie adverse.', 'aide'));
+  l1.append(el('th', joue ? 'IA ↓   Vous →' : 'IA ↓   Adversaire →'), el('th', 'Proba.'));
+  r.coups_adverses.forEach(n => l1.append(el('th', etiquette(n))));
+  tete.append(l1);
+  for (const i of ordre) {
+    const l = el('tr', undefined, i === r.choisi ? 'choisi' : '');
+    l.append(el('th', etiquette(r.mes_coups[i])), el('td', pct(r.mes_probas[i])));
+    r.tableau[i].forEach(v => {
+      const c = el('td', nombre(v)), f = Math.min(Math.abs(v) / 1.2, 1) * 0.6;
+      c.style.background = v >= 0 ? `rgba(36,89,196,${f})` : `rgba(224,122,31,${f})`;
+      l.append(c);
+    });
+    corps.append(l);
+  }
+  const bas = el('tr');
+  bas.append(el('th', 'Coup attendu'), el('td', ''));
+  r.probas_adverses.forEach(p => bas.append(el('td', pct(p))));
+  corps.append(bas);
+  table.append(tete, corps);
+  const defile = el('div', undefined, 'defile');
+  defile.append(table);
+  d.append(defile);
+  return d;
+}
+
+// --- vos coups et les fiches ---------------------------------------------------
+
+const CATEGORIES = {Physical: 'Physique', Special: 'Spéciale', Status: 'Statut'};
+const STATUTS = {brn: 'Brûlé', psn: 'Empoisonné', tox: 'Poison grave', par: 'Paralysé', slp: 'Endormi', frz: 'Gelé'};
+const NOMS_STATS = {hp: 'PV', atk: 'Attaque', def: 'Défense', spa: 'Atq. Spé.', spd: 'Déf. Spé.', spe: 'Vitesse',
+  accuracy: 'Précision', evasion: 'Esquive'};
+const decrit = (table, id) => { const f = FR[table]?.[cleNom(id)]; return f?.shortDesc || f?.desc || ''; };
+
+function badge(type) {
+  const t = el('span', nomType(type), 'type');
+  t.style.background = (TYPES[type] || [0, '#5b6478'])[1];
+  return t;
+}
+function barrePV(pv) {
+  const b = el('div', undefined, 'barre' + (pv <= 0.2 ? ' bas' : pv <= 0.5 ? ' moyen' : '')), i = el('i');
+  i.style.width = 100 * pv + '%'; b.append(i);
+  return b;
+}
+function avantage(e, sur) {
+  if (e === null || e === undefined || e === 1) return null;
+  const texte = e === 0 ? 'aucun effet' : e > 1 ? `super efficace ×${e}` : `peu efficace ×${String(e).replace('.', ',')}`;
+  return el('span', texte + (sur || ''), (e > 1) === !sur ? 'fort' : 'faible');   // vert : bon pour vous
+}
+/** « Physique, puissance 100, précision 95 %, PP 15/16 » */
+function chiffres(a, pp) {
+  return [CATEGORIES[a.categorie], a.puissance ? `puissance ${a.puissance}` : null,
+    a.precision ? `précision ${a.precision} %` : a.categorie === 'Status' ? null : 'ne rate pas',
+    a.priorite > 0 ? 'prioritaire' : a.priorite < 0 ? 'agit en dernier' : null,
+    pp ? `PP ${pp[0]}/${pp[1]}` : null].filter(Boolean).join(', ');
+}
+
+function boutonCoup(o, i, contenu) {
+  const b = el('button');
+  b.append(...contenu.filter(Boolean));
+  b.onclick = async () => {
+    clique = etat.demande; afficherCoups(null);
+    try { await envoyer('/choisir', {demande: clique, i}); megaVoulue = false; }
+    catch (e) { clique = null; $id('statut').textContent = e.message; }
+  };
+  return b;
 }
 
 function afficherCoups(options) {
@@ -181,74 +667,121 @@ function afficherCoups(options) {
   zone.dataset.cle = cle;
   zone.replaceChildren();
   if (!options) return;
-  const titres = {attaque: 'Attaquer', tera: 'Attaquer en téracristallisant (une fois par combat)',
-                  changement: 'Changer de Pokémon'};
-  for (const genre in titres) {
-    const liste = options.map((o, i) => [o, i]).filter(([o]) => o.genre === genre);
-    if (!liste.length) continue;
-    zone.append(el('div', titres[genre], 'groupe'));
-    for (const [o, i] of liste) {
-      const b = el('button', o.nom);
-      b.append(el('small', genre === 'changement' ? `${o.types.join('/')}, ${o.pv} % PV`
-                          : o.type + (o.puissance ? `, puissance ${o.puissance}` : ', statut')));
-      b.onclick = async () => {
-        clique = etat.demande; afficherCoups(null);
-        try { await envoyer('/choisir', {demande: clique, i}); }
-        catch (e) { clique = null; $id('statut').textContent = e.message; }
-      };
-      zone.append(b);
+  const f = etat.fiches, moi = f && f.moi.find(m => m.actif);
+  const parGenre = g => options.map((o, i) => [o, i]).filter(([o]) => o.genre === g);
+  const attaques = parGenre('attaque'), megas = parGenre('mega');
+
+  if (attaques.length) {
+    zone.append(el('div', 'Attaquer', 'groupe'));
+    const grille = el('div', undefined, 'attaques');
+    const remplir = () => grille.replaceChildren(...(megaVoulue && megas.length ? megas : attaques).map(([o, i]) => {
+      const a = moi && moi.attaques.find(x => x.id === o.id);
+      const haut = el('span', undefined, 'ligne');
+      haut.append(badge(a ? a.type : o.type), el('b', nomAttaque(o.nom)));
+      const e = a && avantage(a.efficacite);
+      if (e) haut.append(e);
+      return boutonCoup(o, i, [haut, el('small', a ? chiffres(a, f.pp[a.id]) : `puissance ${o.puissance || 'aucune'}`),
+        el('small', decrit('Moves', o.id))]);
+    }));
+    if (megas.length) {
+      const l = el('label', undefined, 'mega'), c = el('input'), t = el('span');
+      c.type = 'checkbox'; c.checked = megaVoulue;
+      c.onchange = () => { megaVoulue = c.checked; remplir(); };
+      t.append(el('b', 'Méga-évoluer avant d’attaquer'), ' (une fois par combat)');
+      if (moi && moi.mega) {
+        const g = moi.mega, gains = Object.keys(g.stats).filter(s => g.stats[s] !== g.avant[s])
+          .map(s => `${NOMS_STATS[s]} ${g.stats[s] > g.avant[s] ? '▲' : '▼'}`);
+        t.append(el('small', `${nomPokemon(g.espece)}, type ${g.types.map(nomType).join('/')}. ${gains.join(', ')}.`),
+          el('small', `Talent ${traduire('Abilities', g.talent)} : ${decrit('Abilities', g.talent)}`));
+      }
+      l.append(c, t); zone.append(l);
     }
+    remplir();
+    zone.append(grille);
+  }
+
+  const remplacants = parGenre('changement');
+  if (remplacants.length) {
+    zone.append(el('div', 'Changer de Pokémon', 'groupe'));
+    const grille = el('div', undefined, 'remplacants');
+    for (const [o, i] of remplacants) {
+      const m = f && f.moi.find(x => !x.actif && x.espece === cleNom(o.espece));
+      const haut = el('span', undefined, 'ligne');
+      haut.append(icone(o.espece), el('b', nomPokemon(o.nom)));
+      if (m && m.statut) haut.append(el('span', STATUTS[m.statut] || m.statut, 'statut'));
+      grille.append(boutonCoup(o, i, [haut, el('small', `${o.types.map(nomType).join('/')}, ${o.pv} % PV`), barrePV(o.pv / 100),
+        m && el('small', m.attaques.map(a => nomAttaque(a.id)).join(', '))]));
+    }
+    zone.append(grille);
   }
 }
 
-function couleur(v) {   // bleu = bon pour le bot, orange = mauvais
-  const f = Math.min(Math.abs(v) / 1.2, 1) * 0.6;
-  return v >= 0 ? `rgba(36,89,196,${f})` : `rgba(224,122,31,${f})`;
+function fiche(m, aMoi) {
+  const d = el('div', undefined, 'fiche' + (m.actif ? ' actif' : '')), haut = el('div', undefined, 'ligne');
+  haut.append(icone(m.espece), el('b', nomPokemon(m.espece)), ...m.types.map(badge));
+  if (m.pv <= 0) haut.append(el('span', 'K.O.', 'statut'));
+  else if (m.statut) haut.append(el('span', STATUTS[m.statut] || m.statut, 'statut'));
+  d.append(haut);
+  if (m.pv <= 0) return d;
+  const infos = el('div', undefined, 'infos');
+  const ligne = (titre, nom, texte) => {
+    const p = el('p');
+    p.append(titre + ' : ', el('b', nom), texte ? ` (${texte.replace(/\.$/, '')})` : '');
+    infos.append(p);
+  };
+  infos.append(barrePV(m.pv), el('p', m.stats ? `${Math.round(m.pv * m.stats.hp)}/${m.stats.hp} PV` : `${pct(m.pv)} de PV`));
+  m.talent ? ligne('Talent', traduire('Abilities', m.talent), decrit('Abilities', m.talent)) : ligne('Talent', 'pas encore vu');
+  m.objet === null ? ligne('Objet', 'pas encore vu') : m.objet ? ligne('Objet', traduire('Items', m.objet), decrit('Items', m.objet)) : ligne('Objet', 'aucun');
+  const crans = Object.entries(m.boosts).filter(([, v]) => v).map(([s, v]) => `${NOMS_STATS[s] || s} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
+  if (crans.length) ligne('Changements', crans.join(', '));
+  if (m.stats) infos.append(el('p', Object.keys(NOMS_STATS).filter(s => s !== 'hp' && m.stats[s]).map(s => `${NOMS_STATS[s]} ${m.stats[s]}`).join(', ')));
+  else infos.append(el('p', `Vitesse estimée : ${m.vitesse} (sans objet ni bonus)`));
+  if (m.mega && aMoi) ligne('Méga', nomPokemon(m.mega.espece), `talent ${traduire('Abilities', m.mega.talent)}`);
+  d.append(infos);
+  if (m.attaques.length) {
+    const det = el('details'), ul = el('ul', undefined, 'pourquoi infos');
+    const cle = (aMoi ? 'moi' : 'lui') + m.espece;
+    det.open = cle in fichesOuvertes ? fichesOuvertes[cle] : m.actif && !aMoi;
+    det.ontoggle = () => { fichesOuvertes[cle] = det.open; };
+    det.append(el('summary', aMoi ? 'Attaques' : `Attaques vues (${m.attaques.length} sur 4)`), ul);
+    for (const a of m.attaques) {
+      const li = el('li'), l = el('span', undefined, 'ligne'), e = avantage(a.efficacite, aMoi ? '' : ' contre vous');
+      l.append(badge(a.type), el('b', nomAttaque(a.id)));
+      if (e) l.append(e);
+      li.append(l, `${chiffres(a)}. ${decrit('Moves', a.id)}`);
+      ul.append(li);
+    }
+    d.append(det);
+  } else if (!aMoi) infos.append(el('p', 'Aucune attaque vue pour l’instant.'));
+  return d;
 }
-const pct = p => p > 0 && p < 0.01 ? '<1 %' : Math.round(100 * p) + ' %';
 
-function dessiner(r, joue) {
-  $id('titre').textContent = `Tour ${r.tour} : ce que ${joue ? 'pensait' : 'pense'} le bot`;
-  const zone = $id('pensee');
-  const joues = r.mes_probas.filter(p => p > 0).length;
-  const phrase = el('p', undefined);
-  phrase.id = 'phrase';
-  phrase.append(`${r.actif} (bot) face à ${r.adversaire}. `, joues > 1
-    ? `Le bot hésite entre ${joues} coups et tire au sort : ` : 'Un coup domine : ',
-    el('strong', r.mes_coups[r.choisi]), joues > 1 ? ` (${pct(r.mes_probas[r.choisi])} de chances).` : '.');
-
-  const table = el('table'), tete = el('thead'), corps = el('tbody'), l1 = el('tr');
-  l1.append(el('th', joue ? 'Bot ↓   Vous →' : 'Bot ↓   Adversaire →'), el('th', 'Le bot joue'));
-  r.coups_adverses.forEach(n => l1.append(el('th', n)));
-  tete.append(l1);
-  const ordre = r.mes_coups.map((_, i) => i).sort((a, b) => r.mes_probas[b] - r.mes_probas[a]);
-  for (const i of ordre) {
-    const l = el('tr', undefined, i === r.choisi ? 'choisi' : '');
-    const p = el('td', undefined, 'proba'), barre = el('span', undefined, 'barre');
-    barre.style.width = 55 * r.mes_probas[i] + 'px';
-    p.append(barre, pct(r.mes_probas[i]));
-    l.append(el('th', r.mes_coups[i]), p);
-    r.tableau[i].forEach(v => {
-      const c = el('td', (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',').replace('-', '−'));
-      c.style.background = couleur(v);
-      l.append(c);
-    });
-    corps.append(l);
+const fichesOuvertes = {};
+let fichesDessinees = null;
+function afficherFiches() {
+  const cle = `${etat.id}/fiches`;
+  if (dessine === cle && fichesDessinees === fiches) return;
+  dessine = cle; fichesDessinees = fiches;
+  if (!fiches) return $id('pensee').replaceChildren(el('p', 'Les fiches des Pokémon apparaîtront au premier tour.', 'aide'));
+  const camps = el('div', undefined, 'camps');
+  for (const [titre, mons, aMoi] of [['Votre équipe', fiches.moi, true], ['Équipe adverse', fiches.lui, false]]) {
+    const c = el('div');
+    c.append(el('h3', titre), ...mons.map(m => fiche(m, aMoi)));
+    if (!aMoi && mons.length < 6) c.append(el('p', `Encore ${6 - mons.length} Pokémon jamais ${mons.length === 5 ? 'vu' : 'vus'}.`, 'aide'));
+    camps.append(c);
   }
-  const bas = el('tr');
-  bas.append(el('th', joue ? 'Il vous attendait sur' : "Il s'attend à"), el('td', ''));
-  r.probas_adverses.forEach(p => bas.append(el('td', pct(p))));
-  corps.append(bas);
-  table.append(tete, corps);
-  const defile = el('div', undefined, 'defile');
-  defile.append(table);
-  zone.replaceChildren(phrase, defile,
-    el('p', "Bleu : bon pour le bot. Orange : mauvais pour lui. L'unité est à peu près une barre de vie : +1 = un Pokémon adverse vidé de ses PV.", 'aide'),
-    el('p', "« ? » : attaque pas encore vue, mais possible pour ce Pokémon. « → » : changement de Pokémon.", 'aide'));
+  $id('pensee').replaceChildren(camps);
 }
 
+// --- boutons -----------------------------------------------------------------
+
+function reinitialiserScore() { scores = {}; $id('score').textContent = ''; }
 $id('nouveau').onclick = nouveau;
-$id('mode').onchange = () => { $id('choix-adv').hidden = $id('mode').value === 'jouer'; };
+$id('ia1').onchange = $id('ia2').onchange = reinitialiserScore;
+$id('mode').onchange = () => {
+  document.querySelectorAll('.ia2').forEach(e => { e.hidden = $id('mode').value === 'jouer'; });
+};
+$id('mode').onchange();
 $id('vitesse').onchange = reglerVitesse;
 $id('son').onchange = () => battle && battle.setMute(!$id('son').checked);
 $id('pause').onclick = () => {

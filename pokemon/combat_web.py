@@ -2,13 +2,14 @@
 
     .venv/bin/python combat_web.py      puis http://127.0.0.1:8200
 
-Deux modes : regarder deux bots s'affronter, ou jouer soi-meme contre un bot.
+Deux modes : regarder deux IA s'affronter, ou jouer soi-meme contre une IA.
 Les animations viennent du site de Pokemon Showdown : il faut Internet.
 """
 
 import argparse
 import asyncio
 import json
+import logging
 import threading
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,7 +18,8 @@ from urllib.parse import parse_qs, urlparse
 from poke_env.concurrency import POKE_LOOP
 from poke_env.player import Player
 
-from bot import DOSSIER, nom_attaque, nom_pokemon
+from bot import (
+    DOSSIER, SIMULATEUR, decrire_position, forme_actuelle, nom_attaque, nom_pokemon)
 from joueurs import BOTS, creer, lancer_serveur
 
 
@@ -27,22 +29,32 @@ class Humain(Player):
     demande = 0
     options = None
     choix = None
+    fiches = None
 
     async def choose_move(self, combat):
         ordres, options = [], []
+        try:   # talents, objets, stats, description des attaques
+            position, _, _ = decrire_position(combat)
+            self.fiches = await SIMULATEUR.demander(position | {"fiches": True})
+            actives = (combat.last_request.get("active") or [{}])[0].get("moves", [])
+            self.fiches["pp"] = {a["id"]: [a["pp"], a["maxpp"]] for a in actives if "pp" in a}
+        except Exception:
+            self.logger.exception("Fiches indisponibles")   # on peut jouer sans
+            self.fiches = None
 
         def ajouter(ordre, **details):
             ordres.append(ordre)
             options.append(details)
 
         for a in combat.available_moves:
-            infos = {"nom": nom_attaque(a), "type": a.type.name.lower(),
+            infos = {"nom": nom_attaque(a), "id": a.id, "type": a.type.name.lower(),
                      "puissance": a.base_power}
             ajouter(self.create_order(a), genre="attaque", **infos)
-            if combat.can_tera:
-                ajouter(self.create_order(a, terastallize=True), genre="tera", **infos)
+            if combat.can_mega_evolve:
+                ajouter(self.create_order(a, mega=True), genre="mega", **infos)
         for m in combat.available_switches:
             ajouter(self.create_order(m), genre="changement", nom=nom_pokemon(m),
+                    espece=forme_actuelle(m),
                     pv=round(100 * m.current_hp_fraction),
                     types=[t.name.lower() for t in m.types if t])
         if not ordres:
@@ -74,13 +86,15 @@ class Combat:
         Combat.numero += 1
         self.id, self.mode, self.journal, self.erreur = Combat.numero, mode, [], None
         nom_bot, classe_bot = BOTS[bot]
+        if mode == "regarder" and bot == adversaire:
+            nom_bot += " 1"
         self.bot = creer(classe_bot, nom_bot)
         if mode == "jouer":
             self.autre = creer(Humain, "Vous")
             self.camera = self.autre
         else:
             nom, classe = BOTS[adversaire]
-            self.autre = creer(classe, nom)
+            self.autre = creer(classe, nom + (" 2" if bot == adversaire else ""))
             self.camera = self.bot
         filmer(self.camera, self.journal)
         self.tache = asyncio.run_coroutine_threadsafe(self._jouer(), POKE_LOOP)
@@ -111,9 +125,11 @@ class Combat:
         fini = bool(partie and partie.finished)
         # En mode "jouer", on ne montre une reflexion qu'une fois le tour passe :
         # sinon la page revelerait le coup du bot avant le votre.
-        visibles = [asdict(r) for l in getattr(self.bot, "reflexions", {}).values()
-                    for r in l
-                    if self.mode == "regarder" or fini or r.tour < partie.turn]
+        def visibles(joueur):
+            if not hasattr(joueur, "reflexions"):
+                return None   # ce joueur ne remplit pas de tableau
+            return [asdict(r) for l in list(joueur.reflexions.values()) for r in list(l)
+                    if self.mode == "regarder" or fini or (partie and r.tour < partie.turn)]
         h = self.autre if self.mode == "jouer" else None
         attente = bool(h and h.options is not None and h.choix is None and not fini)
         return {
@@ -122,9 +138,10 @@ class Combat:
             "role": partie.player_role if partie else None,
             "bot": self.bot.username.rsplit(" ", 1)[0],
             "adversaire": self.autre.username.rsplit(" ", 1)[0],
-            "gagne": partie.won if fini else None, "reflexions": visibles,
+            "gagne": partie.won if fini else None, "reflexions": [visibles(self.bot), visibles(self.autre)],
             "demande": h.demande if attente else None,
             "options": h.options if attente else None,
+            "fiches": h.fiches if attente else None,
         }
 
 
@@ -200,6 +217,7 @@ if __name__ == "__main__":
         serveur.serve_forever()
     except KeyboardInterrupt:
         print("\nArret.")
+        logging.disable()   # le combat coupe en plein tour n'est pas une erreur
     finally:
         if showdown:
             showdown.terminate()
