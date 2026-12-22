@@ -4,3 +4,4 @@ open_spiel
 numpy
 scipy
 absl-py
+notebook

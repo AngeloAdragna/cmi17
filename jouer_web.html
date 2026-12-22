@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attrapeur-attrapé</title>
+<style>
+  body { margin:0; background:#16213A; color:#F4F1E8; font:17px/1.45 system-ui, sans-serif; }
+  main { max-width:340px; margin:0 auto; padding:20px 16px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  p { margin:0 0 12px; color:#BFC8DC; }
+  #message { color:#F4F1E8; font-weight:600; min-height:1.5em; }
+  #grille { display:grid; gap:6px; margin-bottom:14px; }
+  #grille div { aspect-ratio:1; background:#22304F; border-radius:8px; display:flex; align-items:center; justify-content:center; }
+  #grille span { width:76%; aspect-ratio:1; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:22px; color:#16213A; }
+  .P { background:#8FB0EA; } .E { background:#E2604C; } .X { background:#F4F1E8; }
+  .touches { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:14px; }
+  button { font:inherit; padding:10px; border:0; border-radius:8px; background:#33456E; color:#F4F1E8; cursor:pointer; }
+  button:hover { background:#40558A; } button:disabled { opacity:.4; cursor:default; }
+  button:focus-visible { outline:3px solid #8FB0EA; }
+  .roles { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Attrapeur-attrapé</h1>
+  <p id="role"></p>
+  <div id="grille" role="img" aria-label="Grille de jeu"></div>
+  <p id="message" aria-live="polite"></p>
+  <div class="touches">
+    <i></i><button data-a="1" aria-label="Haut">↑</button><i></i>
+    <button data-a="3" aria-label="Gauche">←</button><button data-a="0">Rester</button><button data-a="4" aria-label="Droite">→</button>
+    <i></i><button data-a="2" aria-label="Bas">↓</button><i></i>
+  </div>
+  <div class="roles">
+    <button data-j="1">Rejouer en évadé</button>
+    <button data-j="0">Rejouer en poursuivant</button>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const COUPS = ["reste", "monte", "descend", "va à gauche", "va à droite"];
+const TOUCHES = { ArrowUp: 1, ArrowDown: 2, ArrowLeft: 3, ArrowRight: 4, " ": 0 };
+let occupe = false, fini = false;
+
+function afficher(e) {
+  fini = e.fini;
+  const moi = e.joueur === 0 ? "le poursuivant P" : "l’évadé E";
+  const but = e.joueur === 0 ? "attrapez E" : `tenez ${e.tours_max} tours`;
+  const force = e.adversaire === "equilibre" ? "joue la stratégie optimale" : "joue au hasard";
+  $("role").textContent = `Vous êtes ${moi} : ${but}. L’adversaire ${force}.`;
+  $("grille").style.gridTemplateColumns = `repeat(${e.colonnes}, 1fr)`;
+  $("grille").replaceChildren(...Array.from({ length: e.lignes * e.colonnes }, (_, i) => {
+    const ici = c => c[0] * e.colonnes + c[1] === i;
+    const nom = ici(e.poursuivant) && ici(e.evade) ? "X" : ici(e.poursuivant) ? "P" : ici(e.evade) ? "E" : "";
+    const boite = document.createElement("div");
+    if (nom) { const s = document.createElement("span"); s.className = nom; s.textContent = nom; boite.append(s); }
+    return boite;
+  }));
+  let texte = `Tour ${e.tour} sur ${e.tours_max}`;
+  const coup = j => COUPS[e.dernier[j]] + (e.immobile[j] ? " (bloqué)" : "");
+  if (e.dernier) texte += ` : P ${coup(0)}, E ${coup(1)}`;
+  if (e.fini) texte = (e.attrape === (e.joueur === 0) ? "Gagné ! " : "Perdu. ")
+    + (e.attrape ? `E est attrapé au tour ${e.tour}.` : "E s’est échappé.");
+  $("message").textContent = texte;
+  document.querySelectorAll("[data-a]").forEach(b => b.disabled = e.fini);
+}
+
+async function envoyer(chemin, corps) {
+  if (occupe) return;
+  occupe = true;
+  try {
+    const r = await fetch(chemin, corps && { method: "POST", body: JSON.stringify(corps) });
+    if (!r.ok) throw new Error();
+    afficher(await r.json());
+  } catch { $("message").textContent = "Le serveur ne répond pas. Relancez jouer_web.py."; }
+  occupe = false;
+}
+
+document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => envoyer("coup", { action: +b.dataset.a }));
+document.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { b.blur(); envoyer("nouvelle", { joueur: +b.dataset.j }); });
+addEventListener("keydown", ev => {
+  if (!(ev.key in TOUCHES) || (ev.key === " " && ev.target.tagName === "BUTTON")) return;
+  ev.preventDefault();
+  if (!fini) envoyer("coup", { action: TOUCHES[ev.key] });
+});
+envoyer("etat");
+</script>
+</body>
+</html>

@@ -137,6 +137,8 @@ class PursuitEvasionGUI(tk.Tk):
                                  state="readonly", width=42)
         mode_box.grid(row=1, column=0, columnspan=4, sticky="we", pady=(2, 10))
         mode_box.bind("<<ComboboxSelected>>", lambda e: self._on_mode_change())
+        # rend le focus a la fenetre, sinon la fleche bas rouvre le menu
+        mode_box.bind("<<ComboboxSelected>>", lambda e: self.focus_set(), add="+")
 
         self.btn_step = tk.Button(ctrl_card, text="Pas", command=self.step_auto,
                                    bg=ACCENT, fg="white", font=FONT_BOLD,

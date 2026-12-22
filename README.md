@@ -1,5 +1,7 @@
 # Competitive MDP avec OpenSpiel — mise en route WSL
 
+> Pour debuter (macOS, Linux ou WSL) : suivez le [tutoriel pas a pas](TUTORIEL.md).
+
 Jeu Markovien a somme nulle (poursuite-evasion, coups simultanes, transitions
 stochastiques) implemente comme jeu Python OpenSpiel, plus un solveur minimax
 exact pour valider le modele, et un outil d'analyse qui prouve que le jeu est
