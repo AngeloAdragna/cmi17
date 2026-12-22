@@ -1,0 +1,7 @@
+# installes par installer.sh
+.venv/
+serveur/
+outils/
+# produits par les combats
+replays/
+__pycache__/

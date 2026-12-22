@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokémon × OpenSpiel</title>
+<script>
+// Moteur d'affichage de Pokémon Showdown, chargé depuis leur site (rien n'est copié ici).
+window.exports = window;
+const PS = 'https://play.pokemonshowdown.com/';
+for (const f of ['style/font-awesome.css', 'style/battle.css', 'style/replay.css'])
+  document.write(`<link rel="stylesheet" href="${PS}${f}">`);
+for (const f of ['js/lib/ps-polyfill.js', 'config/config.js', 'js/lib/jquery-1.11.0.min.js',
+  'js/lib/html-sanitizer-minified.js', 'js/battle-sound.js', 'js/battledata.js',
+  'data/pokedex-mini.js', 'data/pokedex-mini-bw.js', 'data/graphics.js', 'data/pokedex.js',
+  'data/moves.js', 'data/abilities.js', 'data/items.js', 'data/teambuilder-tables.js',
+  'js/battle-tooltips.js', 'js/battle.js'])
+  document.write(`<script src="${PS}${f}"><\/script>`);
+</script>
+<style>
+  :root { --encre:#1d2433; --gris:#5b6478; --trait:#d9dee8; --fond:#f4f6fa; --bleu:#2459c4; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fond); color:var(--encre); font:15px/1.45 system-ui,sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; padding:12px 20px;
+           background:#fff; border-bottom:1px solid var(--trait); }
+  h1 { font-size:18px; margin:0 8px 0 0; }
+  h2 { font-size:17px; margin:0 0 4px; }
+  select, button { font:inherit; padding:7px 12px; border:1px solid #b9c1d0; border-radius:7px;
+                   background:#fff; color:var(--encre); }
+  button { cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--bleu); }
+  button:disabled { opacity:.45; cursor:default; }
+  button.principal { background:var(--bleu); border-color:var(--bleu); color:#fff; }
+  :focus-visible { outline:3px solid #8fb0f5; outline-offset:1px; }
+  main { display:flex; flex-wrap:wrap; gap:18px; padding:18px 20px; align-items:flex-start; }
+  #gauche { width:642px; max-width:100%; }
+  #droite { flex:1 1 480px; min-width:0; background:#fff; border:1px solid var(--trait);
+            border-radius:10px; padding:16px; }
+  #scene { position:relative; height:362px; }
+  .battle { position:absolute; top:0; left:0; margin:0; }
+  #journal { position:relative; left:0; max-width:none; height:190px; overflow:auto; background:#fff; margin:8px 0 0;
+             border:1px solid var(--trait); border-radius:8px; }
+  #controles, #coups { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; align-items:center; }
+  #coups button { text-align:left; }
+  #coups small { display:block; color:var(--gris); }
+  .groupe { width:100%; color:var(--gris); font-size:13px; }
+  #statut { font-weight:600; min-height:22px; }
+  .defile { overflow-x:auto; }
+  table { border-collapse:separate; border-spacing:2px; margin-top:10px; font-size:13px; }
+  th { font-weight:500; padding:4px 6px; text-align:left; white-space:nowrap; }
+  thead th { vertical-align:bottom; max-width:92px; white-space:normal; }
+  td { text-align:center; padding:5px 6px; border-radius:4px; min-width:50px;
+       font-variant-numeric:tabular-nums; }
+  td.proba { text-align:left; min-width:104px; white-space:nowrap; }
+  .barre { display:inline-block; height:10px; background:var(--bleu); border-radius:3px; margin-right:5px; }
+  tr.choisi th { font-weight:700; }
+  tr.choisi th::before { content:"▶ "; color:var(--bleu); }
+  .aide { color:var(--gris); font-size:13px; margin:4px 0; }
+  #phrase { margin:8px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pokémon × OpenSpiel</h1>
+  <select id="mode" aria-label="Mode">
+    <option value="regarder">Regarder deux bots</option>
+    <option value="jouer">Jouer contre le bot</option>
+  </select>
+  <label id="choix-adv">OpenSpiel contre
+    <select id="adversaire">
+      <option value="heuristique">Heuristique (règles simples)</option>
+      <option value="puissance">Puissance (attaque la plus forte)</option>
+      <option value="hasard">Hasard</option>
+      <option value="prudent">Prudent (sans hasard)</option>
+    </select>
+  </label>
+  <button class="principal" id="nouveau">Nouveau combat</button>
+</header>
+<main>
+  <section id="gauche">
+    <div id="scene"><div class="battle"></div></div>
+    <div id="controles">
+      <button id="pause">Pause</button>
+      <button id="precedent">◀ Tour précédent</button>
+      <button id="suivant">Tour suivant ▶</button>
+      <label>Vitesse
+        <select id="vitesse"><option value="normal">normale</option>
+          <option value="lent">lente</option><option value="rapide">rapide</option></select></label>
+      <label><input type="checkbox" id="son"> Son</label>
+    </div>
+    <div id="statut" role="status">Lancez un combat.</div>
+    <div id="coups"></div>
+    <div id="journal" class="battle-log"></div>
+  </section>
+  <section id="droite">
+    <h2 id="titre">Ce que pense le bot</h2>
+    <div id="pensee"><p class="aide">À chaque tour, le bot remplit un tableau : ses coups en lignes,
+      ceux de l'adversaire en colonnes. OpenSpiel calcule ensuite avec quelle probabilité jouer chaque coup.</p></div>
+  </section>
+</main>
+<script>
+const $id = x => document.getElementById(x);
+let battle = null, etat = null, recu = 0, enVol = false, dernierTour = null, clique = null, enPause = false;
+
+function el(nom, texte, classe) {
+  const e = document.createElement(nom);
+  if (texte !== undefined) e.textContent = texte;
+  if (classe) e.className = classe;
+  return e;
+}
+async function envoyer(chemin, corps) {
+  const r = await fetch(chemin, {method: 'POST', body: JSON.stringify(corps)});
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.erreur);
+  return d;
+}
+
+function reglerVitesse() {
+  if (!battle) return;
+  const [vu, fondu] = {rapide: [1, 50], normal: [1, 300], lent: [1500, 500]}[$id('vitesse').value];
+  battle.messageShownTime = vu; battle.messageFadeTime = fondu;
+  battle.scene.updateAcceleration();
+}
+
+async function nouveau() {
+  const mode = $id('mode').value;
+  $id('statut').textContent = 'Préparation du combat…';
+  $id('coups').replaceChildren();
+  try {
+    await envoyer('/nouveau', {mode, bot: 'openspiel', adversaire: $id('adversaire').value});
+  } catch (e) { $id('statut').textContent = 'Impossible : ' + e.message; return; }
+  if (battle) battle.destroy();
+  $id('scene').replaceChildren(el('div', undefined, 'battle'));
+  $id('journal').replaceChildren();
+  battle = new Battle({id: 'local', $frame: $('.battle'), $logFrame: $('#journal'), log: [], paused: false});
+  battle.setMute(!$id('son').checked);
+  reglerVitesse();
+  etat = null; recu = 0; dernierTour = null; clique = null; enPause = false;
+  $id('pause').textContent = 'Pause';
+}
+
+async function lire() {
+  if (!battle || enVol) return;
+  enVol = true;
+  const b = battle;
+  try {
+    const d = await (await fetch('/etat?depuis=' + recu)).json();
+    if (b !== battle || d.id === null) return;
+    if (!etat && d.role) b.setViewpoint(d.role);
+    if (!d.role) return;
+    etat = d; recu = d.total;
+    for (const ligne of d.journal) b.add(ligne);
+    afficher();
+  } catch (e) { $id('statut').textContent = 'Connexion perdue avec combat_web.py.'; }
+  finally { enVol = false; }
+}
+
+function afficher() {
+  if (!etat || !battle) return;
+  const joue = etat.mode === 'jouer', aJour = battle.atQueueEnd;
+  let texte = 'Tour ' + Math.max(battle.turn, 0);
+  if (etat.erreur) texte = 'Erreur : ' + etat.erreur;
+  else if (etat.fini && aJour) {
+    const g = joue ? (etat.gagne ? 'Vous avez gagné !' : 'Le bot a gagné.')
+                   : (etat.gagne ? etat.bot : etat.adversaire) + ' gagne le combat.';
+    texte = (etat.gagne === null ? 'Égalité.' : g);
+  } else if (joue && etat.demande && aJour && clique !== etat.demande) texte += ' : à vous de jouer';
+  if ($id('statut').textContent !== texte) $id('statut').textContent = texte;
+  afficherCoups(joue && aJour && clique !== etat.demande ? etat.options : null);
+
+  // En mode "regarder", on suit l'animation ; en mode "jouer", le dernier tour termine.
+  const r = etat.reflexions;
+  const vue = joue ? r[r.length - 1] : r.filter(x => x.tour <= battle.turn).pop();
+  const cle = vue && r.indexOf(vue);
+  if (vue && cle !== dernierTour) { dernierTour = cle; dessiner(vue, joue); }
+}
+
+function afficherCoups(options) {
+  const zone = $id('coups'), cle = options ? String(etat.demande) : '';
+  if (zone.dataset.cle === cle) return;
+  zone.dataset.cle = cle;
+  zone.replaceChildren();
+  if (!options) return;
+  const titres = {attaque: 'Attaquer', tera: 'Attaquer en téracristallisant (une fois par combat)',
+                  changement: 'Changer de Pokémon'};
+  for (const genre in titres) {
+    const liste = options.map((o, i) => [o, i]).filter(([o]) => o.genre === genre);
+    if (!liste.length) continue;
+    zone.append(el('div', titres[genre], 'groupe'));
+    for (const [o, i] of liste) {
+      const b = el('button', o.nom);
+      b.append(el('small', genre === 'changement' ? `${o.types.join('/')}, ${o.pv} % PV`
+                          : o.type + (o.puissance ? `, puissance ${o.puissance}` : ', statut')));
+      b.onclick = async () => {
+        clique = etat.demande; afficherCoups(null);
+        try { await envoyer('/choisir', {demande: clique, i}); }
+        catch (e) { clique = null; $id('statut').textContent = e.message; }
+      };
+      zone.append(b);
+    }
+  }
+}
+
+function couleur(v) {   // bleu = bon pour le bot, orange = mauvais
+  const f = Math.min(Math.abs(v) / 1.2, 1) * 0.6;
+  return v >= 0 ? `rgba(36,89,196,${f})` : `rgba(224,122,31,${f})`;
+}
+const pct = p => p > 0 && p < 0.01 ? '<1 %' : Math.round(100 * p) + ' %';
+
+function dessiner(r, joue) {
+  $id('titre').textContent = `Tour ${r.tour} : ce que ${joue ? 'pensait' : 'pense'} le bot`;
+  const zone = $id('pensee');
+  const joues = r.mes_probas.filter(p => p > 0).length;
+  const phrase = el('p', undefined);
+  phrase.id = 'phrase';
+  phrase.append(`${r.actif} (bot) face à ${r.adversaire}. `, joues > 1
+    ? `Le bot hésite entre ${joues} coups et tire au sort : ` : 'Un coup domine : ',
+    el('strong', r.mes_coups[r.choisi]), joues > 1 ? ` (${pct(r.mes_probas[r.choisi])} de chances).` : '.');
+
+  const table = el('table'), tete = el('thead'), corps = el('tbody'), l1 = el('tr');
+  l1.append(el('th', joue ? 'Bot ↓   Vous →' : 'Bot ↓   Adversaire →'), el('th', 'Le bot joue'));
+  r.coups_adverses.forEach(n => l1.append(el('th', n)));
+  tete.append(l1);
+  const ordre = r.mes_coups.map((_, i) => i).sort((a, b) => r.mes_probas[b] - r.mes_probas[a]);
+  for (const i of ordre) {
+    const l = el('tr', undefined, i === r.choisi ? 'choisi' : '');
+    const p = el('td', undefined, 'proba'), barre = el('span', undefined, 'barre');
+    barre.style.width = 55 * r.mes_probas[i] + 'px';
+    p.append(barre, pct(r.mes_probas[i]));
+    l.append(el('th', r.mes_coups[i]), p);
+    r.tableau[i].forEach(v => {
+      const c = el('td', (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',').replace('-', '−'));
+      c.style.background = couleur(v);
+      l.append(c);
+    });
+    corps.append(l);
+  }
+  const bas = el('tr');
+  bas.append(el('th', joue ? 'Il vous attendait sur' : "Il s'attend à"), el('td', ''));
+  r.probas_adverses.forEach(p => bas.append(el('td', pct(p))));
+  corps.append(bas);
+  table.append(tete, corps);
+  const defile = el('div', undefined, 'defile');
+  defile.append(table);
+  zone.replaceChildren(phrase, defile,
+    el('p', "Bleu : bon pour le bot. Orange : mauvais pour lui. L'unité est à peu près une barre de vie : +1 = un Pokémon adverse vidé de ses PV.", 'aide'),
+    el('p', "« ? » : attaque pas encore vue, mais possible pour ce Pokémon. « → » : changement de Pokémon.", 'aide'));
+}
+
+$id('nouveau').onclick = nouveau;
+$id('mode').onchange = () => { $id('choix-adv').hidden = $id('mode').value === 'jouer'; };
+$id('vitesse').onchange = reglerVitesse;
+$id('son').onchange = () => battle && battle.setMute(!$id('son').checked);
+$id('pause').onclick = () => {
+  if (!battle) return;
+  enPause = !enPause;
+  enPause ? battle.pause() : battle.play();
+  $id('pause').textContent = enPause ? 'Reprendre' : 'Pause';
+};
+$id('suivant').onclick = () => battle && battle.seekBy(1);
+$id('precedent').onclick = () => battle && battle.seekTurn(Math.max(battle.turn - 1, 1), true);
+if (!window.Battle)
+  $id('statut').textContent = "Les animations n'ont pas pu être chargées : vérifiez la connexion Internet.";
+setInterval(lire, 400);
+setInterval(afficher, 150);
+</script>
+</body>
+</html>

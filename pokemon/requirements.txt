@@ -1,0 +1,7 @@
+# Dependances de la partie Pokemon (separees du reste du projet)
+open_spiel
+numpy
+scipy
+poke-env==0.17.0
+cvxpy
+ecos
